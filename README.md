@@ -28,6 +28,8 @@ Developers, technical educators, and dev-rel advocates want to share coding tips
 
 **ClipForge automates everything headlessly with Python + FFmpeg:**
 - 🎨 **Syntax Styler**: Multi-token code syntax highlighting (keywords, strings, comments, numbers).
+- 🔀 **Multi-File Diff Carousel (`clipforge carousel`)**: Splits unified `git diff` patches or multiple source files into highlighted `+`/`-` vertical reel slides with progress badges (`1/3`).
+- ⏱️ **Auto YouTube Chapters**: Generates `MM:SS` timestamp chapters (`--chapters-out chapters.txt`) aligned to every slide.
 - ⌨️ **Animated Typing**: Realistic keystroke typing cadence with blinking glowing cursor.
 - 📐 **Mobile 9:16 Layout**: High-contrast card with macOS window chrome, header hook banner, and audio waveform visualizer.
 - ⚡ **Instant Render**: Renders 1080x1920 or 720x1280 `.mp4` and compressed `.gif` previews in under 5 seconds.
@@ -54,12 +56,21 @@ clipforge render algorithm.py \
   --duration 5.0
 ```
 
+### 3. Render a Multi-File Diff Carousel + YouTube Chapters (`v0.2.0`)
+```bash
+clipforge carousel --git-diff \
+  --output release_reel.mp4 \
+  --chapters-out chapters.txt \
+  --slide-duration 3.5
+```
+
 ---
 
 ## 🧪 Testing
 
 ```bash
 python -m pytest tests/ -v
+# 5 passed
 ```
 
 ---

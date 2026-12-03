@@ -33,7 +33,10 @@ class FrameEngine:
         title: str = "⚡ PYTHON SPEED RUN",
         caption: str = "Follow for daily engineering tips",
         progress_pct: float = 0.0,
-        wave_phase: float = 0.0
+        wave_phase: float = 0.0,
+        filename: str = "main.py",
+        slide_badge: str = "",
+        is_diff: bool = False,
     ) -> Image.Image:
         img = Image.new("RGB", (self.width, self.height), (10, 12, 18))
         draw = ImageDraw.Draw(img)
@@ -53,16 +56,19 @@ class FrameEngine:
         card_box = [40, 210, self.width - 40, self.height - 240]
         draw.rounded_rectangle(card_box, radius=24, fill=SyntaxStyler.THEME["card_bg"], outline=(48, 54, 66), width=2)
 
-        # Window Controls
+        # Window Controls & dynamic filename / slide pill
         draw.ellipse([64, 234, 76, 246], fill=(239, 68, 68))
         draw.ellipse([86, 234, 98, 246], fill=(234, 179, 8))
         draw.ellipse([108, 234, 120, 246], fill=(34, 197, 94))
-        draw.text((self.width // 2 - 45, 230), "main.py", font=self.font_caption, fill=(148, 163, 184))
+        label_x = max(145, self.width // 2 - (len(filename) * 5))
+        draw.text((label_x, 230), filename, font=self.font_caption, fill=(148, 163, 184))
+        if slide_badge:
+            draw.text((self.width - 140, 230), slide_badge, font=self.font_caption, fill=(56, 189, 248))
 
         # Divider line
         draw.line([40, 266, self.width - 40, 266], fill=(38, 44, 56), width=1)
 
-        # 4. Render Typing Code
+        # 4. Render Typing Code or Diff Highlights
         visible_code = full_code[:chars_revealed]
         lines = visible_code.splitlines() or [""]
         start_y = 286
@@ -75,16 +81,33 @@ class FrameEngine:
             if y_pos > card_box[3] - 40:
                 break
 
-            # Line number
-            draw.text((60, y_pos), f"{idx+1:2d}", font=self.font_code, fill=(80, 90, 110))
-
-            # Code tokens
-            x_pos = 110
-            tokens = SyntaxStyler.tokenize_line(line)
-            for t in tokens:
-                draw.text((x_pos, y_pos), t.text, font=self.font_code, fill=t.color)
-                # approx width per monospace char
-                x_pos += len(t.text) * 12
+            if is_diff:
+                if line.startswith("+") and not line.startswith("+++"):
+                    draw.rectangle([48, y_pos - 2, self.width - 48, y_pos + 28], fill=(16, 48, 34))
+                    draw.text((60, y_pos), f"{idx+1:2d}", font=self.font_code, fill=(52, 211, 153))
+                    draw.text((110, y_pos), line, font=self.font_code, fill=(52, 211, 153))
+                    x_pos = 110 + len(line) * 12
+                elif line.startswith("-") and not line.startswith("---"):
+                    draw.rectangle([48, y_pos - 2, self.width - 48, y_pos + 28], fill=(54, 22, 28))
+                    draw.text((60, y_pos), f"{idx+1:2d}", font=self.font_code, fill=(248, 113, 113))
+                    draw.text((110, y_pos), line, font=self.font_code, fill=(248, 113, 113))
+                    x_pos = 110 + len(line) * 12
+                elif line.startswith(("@@", "+++", "---", "diff ")):
+                    draw.text((60, y_pos), f"{idx+1:2d}", font=self.font_code, fill=(56, 189, 248))
+                    draw.text((110, y_pos), line, font=self.font_code, fill=(56, 189, 248))
+                    x_pos = 110 + len(line) * 12
+                else:
+                    draw.text((60, y_pos), f"{idx+1:2d}", font=self.font_code, fill=(80, 90, 110))
+                    x_pos = 110
+                    for t in SyntaxStyler.tokenize_line(line):
+                        draw.text((x_pos, y_pos), t.text, font=self.font_code, fill=t.color)
+                        x_pos += len(t.text) * 12
+            else:
+                draw.text((60, y_pos), f"{idx+1:2d}", font=self.font_code, fill=(80, 90, 110))
+                x_pos = 110
+                for t in SyntaxStyler.tokenize_line(line):
+                    draw.text((x_pos, y_pos), t.text, font=self.font_code, fill=t.color)
+                    x_pos += len(t.text) * 12
 
             if idx == len(lines) - 1:
                 cursor_x = x_pos
